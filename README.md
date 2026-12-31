@@ -50,7 +50,7 @@ This module provides several widgets to visualize the current state of your ZMK-
   Displays the currently active keyboard layer. Useful for quickly identifying which layer is active.
 
 - **Mod Widget**  
-  Shows the status of modifier keys (e.g., Shift, Ctrl, Alt, GUI). Indicates which modifiers are currently pressed.
+  Shows the status of modifier keys (e.g., Shift, Ctrl, Alt, GUI). Indicates which modifiers are currently pressed. Also shows a Caps Lock icon while ZMK's caps word behavior is active.
 
 - **WPM Widget**  
   Displays the current words per minute (WPM) typing speed in real time.

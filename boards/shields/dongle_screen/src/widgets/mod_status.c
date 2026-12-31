@@ -1,4 +1,6 @@
 #include <zephyr/kernel.h>
+#include <zephyr/device.h>
+#include <zephyr/devicetree.h>
 #include <zephyr/logging/log.h>
 #include <zmk/hid.h>
 #include <lvgl.h>
@@ -7,6 +9,37 @@
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
+#if DT_HAS_COMPAT_STATUS_OKAY(zmk_behavior_caps_word)
+
+// ZMK has no event or getter for caps word, so read the behavior's own state.
+// This must match struct behavior_caps_word_data in ZMK's
+// app/src/behaviors/behavior_caps_word.c, which is private and may change.
+struct caps_word_data
+{
+    bool active;
+};
+
+#define CAPS_WORD_DEV(node_id) DEVICE_DT_GET(node_id),
+static const struct device *const caps_word_devs[] = {
+    DT_FOREACH_STATUS_OKAY(zmk_behavior_caps_word, CAPS_WORD_DEV)};
+
+static bool caps_word_active(void)
+{
+    for (int i = 0; i < ARRAY_SIZE(caps_word_devs); i++)
+    {
+        const struct caps_word_data *data = caps_word_devs[i]->data;
+        if (data->active)
+            return true;
+    }
+    return false;
+}
+
+#else
+
+static bool caps_word_active(void) { return false; }
+
+#endif
+
 static void update_mod_status(struct zmk_widget_mod_status *widget)
 {
     uint8_t mods = zmk_hid_get_keyboard_report()->body.modifiers;
@@ -14,7 +47,7 @@ static void update_mod_status(struct zmk_widget_mod_status *widget)
     int idx = 0;
 
     // Temporäre Puffer für Symbole
-    char *syms[4];
+    char *syms[5];
     int n = 0;
 
     if (mods & (MOD_LCTL | MOD_RCTL))
@@ -32,6 +65,9 @@ static void update_mod_status(struct zmk_widget_mod_status *widget)
 #else
         syms[n++] = "󰘳"; // U+F0633
 #endif
+
+    if (caps_word_active())
+        syms[n++] = "󰘲"; // U+F0632
 
     for (int i = 0; i < n; ++i)
     {
